@@ -594,7 +594,7 @@ function mostrarResultadoReserva({
     btnPagar.textContent = "Pagar ahora";
 
     btnPagar.addEventListener("click", () => {
-        pagarReserva(reservaId, btnPagar, total);
+        pagarReserva(reservaId, btnPagar);
     });
 
     resultado.append(
@@ -623,7 +623,7 @@ function mostrarResultadoReserva({
 /**
  * Realiza el pago de una reserva.
  */
-async function pagarReserva(compraId, botonPago, totalTexto) {
+async function pagarReserva(compraId, botonPago) {
     if (pagoEnProceso) return;
 
     // Confirmación en dos pasos: primer clic muestra el monto a confirmar,
@@ -697,85 +697,7 @@ async function pagarReserva(compraId, botonPago, totalTexto) {
     }
 }
 
-/**
- * Procesa el pago aprobado.
- */
-function manejarPagoExitoso(pago) {
-    mostrarResultadoPago(pago);
-}
 
-/**
- * Muestra la confirmación final.
- */
-function mostrarResultadoPago(pago) {
-    if (!carritoCompra) return;
-
-    carritoCompra.innerHTML = "";
-
-    const resultado = document.createElement("div");
-    resultado.className = "purchase-result";
-
-    const icono = document.createElement("div");
-    icono.className = "purchase-result-icon";
-    icono.textContent = "✓";
-
-    const titulo = document.createElement("h3");
-    titulo.textContent = "¡Compra realizada!";
-
-    const texto = document.createElement("p");
-    texto.textContent =
-        "Tu pago fue aprobado y tus boletos han sido adquiridos correctamente.";
-
-    const datos = document.createElement("div");
-    datos.className = "purchase-result-data";
-
-    datos.appendChild(
-        crearDatoResultado(
-            "Compra",
-            `#${pago?.compraId ?? "—"}`
-        )
-    );
-
-    datos.appendChild(
-        crearDatoResultado(
-            "Estado",
-            pago?.estado ?? "—"
-        )
-    );
-
-    datos.appendChild(
-        crearDatoResultado(
-            "Total pagado",
-            formatearPrecio(pago?.monto)
-        )
-    );
-
-    const aviso = document.createElement("div");
-    aviso.className = "purchase-result-success";
-    aviso.textContent =
-        "Tu compra ha sido confirmada.";
-
-    resultado.append(
-        icono,
-        titulo,
-        texto,
-        datos,
-        aviso
-    );
-
-    carritoCompra.appendChild(resultado);
-
-    btnAgregarOtroBoleto?.classList.add("hidden");
-    btnReservarBoletos?.classList.add("hidden");
-
-    if (cantidadTotalCompra) {
-        cantidadTotalCompra.textContent = "0";
-    }
-
-    if (totalCompra) {
-        totalCompra.textContent = "$0.00";
-    }
-}
 
 /**
  * Crea una fila de información del resultado.

@@ -257,7 +257,7 @@ function crearAccionesCompra(compra) {
         botonPagar.textContent = "Pagar ahora";
 
         botonPagar.addEventListener("click", () => {
-            pagarCompra(compra.compraId, formatearPrecio(compra.total), botonPagar);
+            pagarCompra(compra.compraId, botonPagar);
         });
 
         acciones.appendChild(botonPagar);
@@ -286,12 +286,12 @@ function crearAccionesCompra(compra) {
    PAGAR
 ========================= */
 
-async function pagarCompra(compraId, totalTexto, boton) {
+async function pagarCompra(compraId, boton) {
 
     if (pagoEnProceso || !compraId || !boton) return;
 
-    // Confirmación en dos pasos: el primer clic pide confirmar con el
-    // monto visible, el segundo ejecuta el pago. Evita cobros accidentales.
+    // Confirmación en dos pasos: el primer clic pide confirmar,
+    // el segundo ejecuta el pago. Evita cobros accidentales.
     if (boton.dataset.confirm !== "pending") {
         boton.dataset.confirm = "pending";
         if (boton.dataset.originalText === undefined) {
