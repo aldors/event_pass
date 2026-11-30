@@ -31,15 +31,20 @@ public class EventoEstadoResolver {
         LocalDateTime inicio = evento.getFechaInicio();
         LocalDateTime fin = evento.getFechaFin();
 
-        if ((estado == EstadoEvento.PUBLICADO || estado == EstadoEvento.INICIADO) && fin != null && !ahora.isBefore(fin)) {
+        if ((estado == EstadoEvento.PUBLICADO || estado == EstadoEvento.INICIADO)
+                && fin != null && !ahora.isBefore(fin)) {
             return EstadoEvento.FINALIZADO;
         }
 
-        if ((estado == EstadoEvento.PUBLICADO || estado == EstadoEvento.INICIADO) && inicio != null && !ahora.isBefore(inicio)) {
+        if (estado == EstadoEvento.INICIADO) {
             return EstadoEvento.INICIADO;
         }
 
-        return EstadoEvento.PUBLICADO;
+        if (estado == EstadoEvento.PUBLICADO && inicio != null && !ahora.isBefore(inicio)) {
+            return EstadoEvento.INICIADO;
+        }
+
+        return estado;
     }
 
 }
