@@ -272,7 +272,7 @@ public class GlobalExceptionHandler {
             
         ApiError apiError = new ApiError(
                 HttpStatus.CONFLICT.value(),
-                "Mo puedes reservar boletos de este evento",
+                "No puedes reservar boletos de este evento",
                 List.of(ex.getMessage())
         );
 
