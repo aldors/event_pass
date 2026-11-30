@@ -833,6 +833,10 @@ async function eliminarBorradorAdmin() {
 function mostrarErrorAccionEvento(error, mensajeFallback) {
     if (!detalleAdminEvento) return;
 
+    detalleAdminEvento
+        .querySelectorAll(".admin-action-error")
+        .forEach((elemento) => elemento.remove());
+
     const titulo = obtenerTituloError(mensajeFallback);
 
     const errores = obtenerListaErrores(error?.data);
@@ -840,7 +844,7 @@ function mostrarErrorAccionEvento(error, mensajeFallback) {
     const contenedor = document.createElement("div");
 
     contenedor.className =
-        "admin-message admin-message-error";
+        "admin-message admin-message-error admin-action-error";
 
     const tituloElemento = document.createElement("h4");
 
