@@ -291,6 +291,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(apiError);
     }
 
+    @ExceptionHandler(EventoNoIniciadoException.class)
+    public ResponseEntity<ApiError> handleEventoNoIniciado(EventoNoIniciadoException ex) {
+
+        ApiError apiError = new ApiError(
+                HttpStatus.CONFLICT.value(),
+                "El evento aún no ha iniciado",
+                List.of(ex.getMessage())
+        );
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(apiError);
+    }
+
     @ExceptionHandler(ExcederMaximosBoletosPorUsuarioException.class)
     public ResponseEntity<ApiError> handleExcederMaximosBoletosPorUsuario(ExcederMaximosBoletosPorUsuarioException ex) {
             

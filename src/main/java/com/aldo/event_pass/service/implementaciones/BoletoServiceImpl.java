@@ -11,13 +11,18 @@ import com.aldo.event_pass.entity.Evento;
 import com.aldo.event_pass.entity.TipoBoleto;
 import com.aldo.event_pass.entity.Usuario;
 import com.aldo.event_pass.enums.EstadoBoleto;
+import com.aldo.event_pass.enums.EstadoEvento;
 import com.aldo.event_pass.exception.BoletoNoEncontradoException;
+import com.aldo.event_pass.exception.EventoCanceladoException;
+import com.aldo.event_pass.exception.EventoFinalizadoException;
+import com.aldo.event_pass.exception.EventoNoIniciadoException;
 import com.aldo.event_pass.exception.PermisoDenegadoParaGenerarBoletoException;
 import com.aldo.event_pass.repository.BoletoRepository;
 import com.aldo.event_pass.security.CurrentUserService;
 import com.aldo.event_pass.service.interfaces.BoletoService;
 import com.aldo.event_pass.service.interfaces.PdfService;
 import com.aldo.event_pass.support.BoletoValidezResolver;
+import com.aldo.event_pass.support.EventoEstadoResolver;
 
 import lombok.RequiredArgsConstructor;
 
@@ -66,6 +71,18 @@ public class BoletoServiceImpl implements BoletoService {
         Compra compra = boleto.getDetalleCompra().getCompra();
 
         Evento evento = boleto.getDetalleCompra().getTipoBoleto().getEvento();
+
+        EstadoEvento estadoEfectivo = EventoEstadoResolver.estadoEfectivo(evento);
+
+        if (estadoEfectivo == EstadoEvento.FINALIZADO) {
+            throw new EventoFinalizadoException();
+        }
+        if (estadoEfectivo == EstadoEvento.CANCELADO) {
+            throw new EventoCanceladoException();
+        }
+        if (estadoEfectivo != EstadoEvento.INICIADO) {
+            throw new EventoNoIniciadoException();
+        }
 
         BoletoValidezResolver.validar(compra, evento, boleto.getEstado());
 
