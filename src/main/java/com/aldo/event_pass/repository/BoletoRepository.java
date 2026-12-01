@@ -72,4 +72,13 @@ public interface BoletoRepository extends JpaRepository<Boleto, Long> {
     AND b.detalleCompra.tipoBoleto.evento.id = :eventoId
     """)
     int invalidarBoletosActivosPagadosPorEvento(@Param("eventoId") Long eventoId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+    UPDATE Boleto b
+    SET b.estado = com.aldo.event_pass.enums.EstadoBoleto.ACTIVO
+    WHERE b.estado = com.aldo.event_pass.enums.EstadoBoleto.RESERVADO
+    AND b.detalleCompra.compra.id = :compraId
+    """)
+    int activarBoletosReservadosPorCompra(@Param("compraId") Long compraId);
 }

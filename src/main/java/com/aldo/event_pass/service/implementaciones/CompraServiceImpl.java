@@ -27,6 +27,7 @@ import com.aldo.event_pass.entity.Evento;
 import com.aldo.event_pass.entity.Pago;
 import com.aldo.event_pass.entity.TipoBoleto;
 import com.aldo.event_pass.entity.Usuario;
+import com.aldo.event_pass.enums.EstadoBoleto;
 import com.aldo.event_pass.enums.EstadoCompra;
 import com.aldo.event_pass.enums.EstadoEvento;
 import com.aldo.event_pass.enums.EstadoPago;
@@ -202,6 +203,7 @@ public class CompraServiceImpl implements CompraService {
 
                 boleto.setDetalleCompra(detalleCompra);
                 boleto.setTitularNombre(boletoRequest.getTitular());
+                boleto.setEstado(EstadoBoleto.RESERVADO);
 
                 detalleCompra.getBoletos().add(boleto);
             }

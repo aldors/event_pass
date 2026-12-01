@@ -22,6 +22,7 @@ import com.aldo.event_pass.exception.SesionAbiertaException;
 import com.aldo.event_pass.exception.SesionDePagoInvalidaException;
 import com.aldo.event_pass.exception.SesionDePagoNoAsociadaException;
 import com.aldo.event_pass.exception.SesionNoCoincideConLaCompraException;
+import com.aldo.event_pass.repository.BoletoRepository;
 import com.aldo.event_pass.repository.CompraRepository;
 import com.aldo.event_pass.repository.PagoRepository;
 import com.stripe.model.checkout.Session;
@@ -34,6 +35,7 @@ public class PagoTransaccionService {
 
     private final PagoRepository pagoRepository;
     private final CompraRepository compraRepository;
+    private final BoletoRepository boletoRepository;
 
     @Value("${app.stripe.currency:mxn}")
     private String stripeCurrency;
@@ -168,6 +170,7 @@ public class PagoTransaccionService {
 
         pagoRepository.save(pago);
         compraRepository.save(compra);
+        boletoRepository.activarBoletosReservadosPorCompra(compra.getId());
     }
 
     private void procesarSesionExpirada(Session session) {

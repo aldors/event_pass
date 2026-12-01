@@ -40,7 +40,7 @@ public class BoletoValidezResolver {
             throw new BoletoInvalidadoException();
         }
 
-        if (compra == null || compra.getEstado() != EstadoCompra.PAGADA) {
+        if (estadoBoleto == EstadoBoleto.RESERVADO || compra == null || compra.getEstado() != EstadoCompra.PAGADA) {
             throw new BoletoNoPagadoException();
         }
 

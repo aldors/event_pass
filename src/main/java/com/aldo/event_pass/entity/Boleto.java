@@ -59,7 +59,7 @@ public class Boleto {
         }
 
         if (estado == null) {
-            estado = EstadoBoleto.ACTIVO;
+            estado = EstadoBoleto.RESERVADO;
         }
     }
 }
