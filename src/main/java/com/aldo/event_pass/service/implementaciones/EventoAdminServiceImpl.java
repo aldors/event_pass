@@ -1,6 +1,7 @@
 package com.aldo.event_pass.service.implementaciones;
 
 import java.time.LocalDateTime;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -8,17 +9,24 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.aldo.event_pass.dto.dashboard.DashboardAdminResponse;
+import com.aldo.event_pass.dto.dashboard.EventoBoletosVendidosResponse;
+import com.aldo.event_pass.dto.dashboard.TipoBoletoVentaResponse;
 import com.aldo.event_pass.dto.evento.EventoDetalleResponse;
 import com.aldo.event_pass.dto.evento.EventoListadoResponse;
 import com.aldo.event_pass.dto.evento.EventoRequest;
 import com.aldo.event_pass.dto.evento.EventoResponse;
+import com.aldo.event_pass.dto.projection.DashboardResumenVentasProjection;
 import com.aldo.event_pass.dto.projection.OcupadosPorTipoBoletoProjection;
+import com.aldo.event_pass.dto.projection.TipoBoletoVentaProjection;
 import com.aldo.event_pass.dto.tipo_boleto.TipoBoletoDisponibleResponse;
 import com.aldo.event_pass.dto.tipo_boleto.TipoBoletoRequest;
 import com.aldo.event_pass.dto.tipo_boleto.TipoBoletoResponse;
 import com.aldo.event_pass.entity.Evento;
 import com.aldo.event_pass.entity.TipoBoleto;
+import com.aldo.event_pass.enums.EstadoBoleto;
 import com.aldo.event_pass.enums.EstadoEvento;
+import com.aldo.event_pass.enums.Role;
 import com.aldo.event_pass.exception.AlMenosUnBoletoException;
 import com.aldo.event_pass.exception.BoletoExistenteException;
 import com.aldo.event_pass.exception.CancelarEventoException;
@@ -35,6 +43,7 @@ import com.aldo.event_pass.repository.CompraRepository;
 import com.aldo.event_pass.repository.DetalleCompraRepository;
 import com.aldo.event_pass.repository.EventoRepository;
 import com.aldo.event_pass.repository.TipoBoletoRepository;
+import com.aldo.event_pass.repository.UsuarioRepository;
 import com.aldo.event_pass.service.interfaces.EventoAdminService;
 import com.aldo.event_pass.support.EventoEstadoResolver;
 
@@ -49,6 +58,7 @@ public class EventoAdminServiceImpl implements EventoAdminService {
     private final BoletoRepository boletoRepository;
     private final CompraRepository compraRepository;
     private final DetalleCompraRepository detalleCompraRepository;
+    private final UsuarioRepository usuarioRepository;
 
     @Override
     @Transactional
@@ -185,6 +195,65 @@ public class EventoAdminServiceImpl implements EventoAdminService {
             .toList();
 
         return EventoMapper.toDetalleResponse(evento, tiposBoleto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DashboardAdminResponse obtenerDashboardAdmin() {
+
+        DashboardResumenVentasProjection resumen = detalleCompraRepository.obtenerResumenVentas();
+
+        Map<Long, List<TipoBoletoVentaResponse>> tiposBoletoPorEvento = detalleCompraRepository
+            .obtenerVentasPorTipoBoleto()
+            .stream()
+            .collect(Collectors.groupingBy(
+                TipoBoletoVentaProjection::getEventoId,
+                Collectors.mapping(
+                    tipoBoleto -> new TipoBoletoVentaResponse(
+                        tipoBoleto.getTipoBoletoId(),
+                        tipoBoleto.getNombre(),
+                        tipoBoleto.getCantidadVendida()
+                    ),
+                    Collectors.toList()
+                )
+            ));
+
+        List<EventoBoletosVendidosResponse> boletosVendidosPorEvento = detalleCompraRepository
+            .obtenerVentasPorEvento()
+            .stream()
+            .map(evento -> new EventoBoletosVendidosResponse(
+                evento.getEventoId(),
+                evento.getNombreEvento(),
+                evento.getTotalIngresos(),
+                evento.getTotalTiposBoleto(),
+                evento.getTotalBoletosVendidos(),
+                tiposBoletoPorEvento.getOrDefault(evento.getEventoId(), List.of())
+            ))
+            .toList();
+
+        Map<EstadoEvento, Long> totalEventosPorEstado = new EnumMap<>(EstadoEvento.class);
+        
+        for (EstadoEvento estado : EstadoEvento.values()) {
+            totalEventosPorEstado.put(estado, 0L);
+        }
+        
+        eventoRepository.findAll().forEach(evento ->
+            totalEventosPorEstado.merge(EventoEstadoResolver.estadoEfectivo(evento), 1L, Long::sum)
+        );
+
+        return DashboardAdminResponse.builder()
+            .totalBoletosVendidos(resumen.getTotalBoletosVendidos())
+            .totalIngresos(resumen.getTotalIngresos())
+            .totalEventos(eventoRepository.count())
+            .totalTiposBoleto(tipoBoletoRepository.count())
+            .totalEventosPorEstado(totalEventosPorEstado)
+            .boletosVendidosPorEvento(boletosVendidosPorEvento)
+            .totalBoletosReservados(resumen.getTotalBoletosReservados())
+            .totalBoletosUsados(boletoRepository.countByEstado(EstadoBoleto.UTILIZADO))
+            .totalUsuariosRegistrados(usuarioRepository.countByRol(Role.USER))
+            .totalUsuariosActivos(usuarioRepository.countByRolAndActivo(Role.USER, true))
+            .totalUsuariosInactivos(usuarioRepository.countByRolAndActivo(Role.USER, false))
+            .build();
     }
     
 }
