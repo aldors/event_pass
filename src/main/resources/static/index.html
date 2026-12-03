@@ -257,6 +257,14 @@
 
                 <div class="admin-panel-actions">
                     <button
+                        id="btnVerDashboard"
+                        class="btn btn-primary"
+                        type="button"
+                    >
+                        Ver dashboard
+                    </button>
+
+                    <button
                         id="cerrarPanelAdmin"
                         class="btn btn-outline"
                         type="button"
@@ -273,6 +281,26 @@
                         + Crear evento
                     </button>
                 </div>
+            </div>
+
+            <div id="dashboardAdmin" class="admin-dashboard hidden" aria-live="polite">
+                <div class="admin-dashboard-header">
+                    <div>
+                        <span class="eyebrow">RESUMEN</span>
+                        <h3>Dashboard</h3>
+                        <p>Vista general de ventas, eventos y usuarios.</p>
+                    </div>
+
+                    <button
+                        id="btnCerrarDashboard"
+                        class="btn btn-outline"
+                        type="button"
+                    >
+                        Cerrar dashboard
+                    </button>
+                </div>
+
+                <div id="dashboardAdminContenido"></div>
             </div>
 
             <div id="listaAdminEventos" class="admin-events-grid" aria-live="polite">

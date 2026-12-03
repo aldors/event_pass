@@ -12,6 +12,11 @@ const btnAdmin = document.getElementById("btnAdmin");
 const panelAdmin = document.getElementById("panelAdmin");
 const cerrarPanelAdmin = document.getElementById("cerrarPanelAdmin");
 
+const btnVerDashboard = document.getElementById("btnVerDashboard");
+const btnCerrarDashboard = document.getElementById("btnCerrarDashboard");
+const dashboardAdmin = document.getElementById("dashboardAdmin");
+const dashboardAdminContenido = document.getElementById("dashboardAdminContenido");
+
 const listaAdminEventos = document.getElementById("listaAdminEventos");
 const detalleAdminEvento = document.getElementById("detalleAdminEvento");
 
@@ -72,6 +77,9 @@ export function initAdmin() {
     btnAdmin?.addEventListener("click", mostrarPanelAdmin);
     cerrarPanelAdmin?.addEventListener("click", ocultarAdmin);
 
+    btnVerDashboard?.addEventListener("click", mostrarDashboardAdmin);
+    btnCerrarDashboard?.addEventListener("click", cerrarDashboardAdmin);
+
     listaAdminEventos?.addEventListener("click", manejarClickEvento);
 
     btnCrearEvento?.addEventListener("click", mostrarFormularioCrearEvento);
@@ -86,6 +94,7 @@ export function initAdmin() {
 }
 
 function mostrarFormularioCrearEvento() {
+    dashboardAdmin?.classList.add("hidden");
     formCrearEventoContainer?.classList.remove("hidden");
 
     detalleAdminEvento?.classList.add("hidden");
@@ -275,11 +284,16 @@ function manejarCambioAutenticacion(event) {
 }
 
 function ocultarAdmin() {
+    dashboardAdmin?.classList.add("hidden");
     panelAdmin?.classList.add("hidden");
 }
 
 async function mostrarPanelAdmin() {
     if (!puedeAdministrar) return;
+
+    if (dashboardAdmin && !dashboardAdmin.classList.contains("hidden")) {
+        cerrarDashboardAdmin();
+    }
 
     panelAdmin?.classList.remove("hidden");
 
@@ -1156,6 +1170,263 @@ function mostrarErrorEventos(error) {
 
     agregarDetalleErrores(
         contenedorErrores,
+        errores,
+        "admin-error-list"
+    );
+}
+
+/* =========================
+   DASHBOARD ADMIN
+========================= */
+
+const ETIQUETAS_ESTADO_EVENTO = {
+    BORRADOR: "Borrador",
+    PUBLICADO: "Publicado",
+    INICIADO: "Iniciado",
+    FINALIZADO: "Finalizado",
+    CANCELADO: "Cancelado"
+};
+
+const ORDEN_ESTADOS_EVENTO = [
+    "BORRADOR",
+    "PUBLICADO",
+    "INICIADO",
+    "FINALIZADO",
+    "CANCELADO"
+];
+
+async function mostrarDashboardAdmin() {
+    if (!puedeAdministrar || !dashboardAdmin) return;
+
+    dashboardAdmin.classList.remove("hidden");
+
+    listaAdminEventos?.classList.add("hidden");
+    detalleAdminEvento?.classList.add("hidden");
+    formCrearEventoContainer?.classList.add("hidden");
+
+    if (dashboardAdminContenido) {
+        dashboardAdminContenido.innerHTML = `
+            <div class="admin-message">
+                <p>Cargando dashboard...</p>
+            </div>
+        `;
+    }
+
+    dashboardAdmin.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+    try {
+        const data = await apiFetch("/admin/eventos/dashboard", {
+            auth: true
+        });
+
+        renderizarDashboardAdmin(data);
+
+    } catch (error) {
+        mostrarErrorDashboard(error);
+    }
+}
+
+function cerrarDashboardAdmin() {
+    dashboardAdmin?.classList.add("hidden");
+    listaAdminEventos?.classList.remove("hidden");
+
+    if (dashboardAdminContenido) {
+        dashboardAdminContenido.innerHTML = "";
+    }
+}
+
+function renderizarDashboardAdmin(data) {
+    if (!dashboardAdminContenido) return;
+
+    if (!data) {
+        dashboardAdminContenido.innerHTML = `
+            <div class="admin-message">
+                <h4>Sin datos</h4>
+                <p>No hay informacion disponible del dashboard.</p>
+            </div>
+        `;
+
+        return;
+    }
+
+    const estados = data.totalEventosPorEstado || {};
+    const eventos = Array.isArray(data.boletosVendidosPorEvento)
+        ? data.boletosVendidosPorEvento
+        : [];
+
+    dashboardAdminContenido.innerHTML = `
+        <div class="dashboard-kpi-grid">
+            ${crearKpiDashboard("Boletos vendidos", data.totalBoletosVendidos, "kpi-naranja")}
+            ${crearKpiDashboard("Ingresos", formatearMonedaDashboard(data.totalIngresos), "kpi-verde")}
+            ${crearKpiDashboard("Eventos", data.totalEventos, "kpi-azul")}
+            ${crearKpiDashboard("Tipos de boleto", data.totalTiposBoleto, "kpi-morado")}
+            ${crearKpiDashboard("Boletos reservados", data.totalBoletosReservados, "kpi-amarillo")}
+            ${crearKpiDashboard("Boletos usados", data.totalBoletosUsados, "kpi-rojo")}
+            ${crearKpiDashboard("Usuarios registrados", data.totalUsuariosRegistrados, "kpi-azul")}
+            ${crearKpiDashboard("Usuarios activos", data.totalUsuariosActivos, "kpi-verde")}
+            ${crearKpiDashboard("Usuarios inactivos", data.totalUsuariosInactivos, "kpi-rojo")}
+        </div>
+
+        <div class="dashboard-section">
+            <div class="dashboard-section-header">
+                <div>
+                    <span class="eyebrow">EVENTOS</span>
+                    <h4>Eventos por estado</h4>
+                </div>
+            </div>
+
+            <div class="dashboard-state-grid">
+                ${crearEstadosEventosHtml(estados, Number(data.totalEventos) || 0)}
+            </div>
+        </div>
+
+        <div class="dashboard-section">
+            <div class="dashboard-section-header">
+                <div>
+                    <span class="eyebrow">VENTAS</span>
+                    <h4>Boletos vendidos por evento</h4>
+                </div>
+            </div>
+
+            ${
+                eventos.length > 0
+                    ? `
+                        <div class="dashboard-events-grid">
+                            ${eventos.map(crearEventoDashboardHtml).join("")}
+                        </div>
+                    `
+                    : `
+                        <div class="admin-message">
+                            <h4>Sin ventas registradas</h4>
+                            <p>Aun no hay eventos con boletos vendidos.</p>
+                        </div>
+                    `
+            }
+        </div>
+    `;
+}
+
+function crearKpiDashboard(etiqueta, valor, clase) {
+    return `
+        <article class="dashboard-kpi ${clase}">
+            <span>${escaparHtml(etiqueta)}</span>
+            <strong>${escaparHtml(formatearNumeroDashboard(valor))}</strong>
+        </article>
+    `;
+}
+
+function crearEstadosEventosHtml(estados, totalEventos) {
+    return ORDEN_ESTADOS_EVENTO
+        .map((estado) => {
+            const total = Number(estados[estado] ?? 0);
+
+            const porcentaje = totalEventos > 0
+                ? Math.round((total / totalEventos) * 100)
+                : 0;
+
+            return `
+                <article class="dashboard-state-card status-${estado.toLowerCase()}">
+                    <div class="dashboard-state-info">
+                        <span>${escaparHtml(ETIQUETAS_ESTADO_EVENTO[estado] || estado)}</span>
+                        <strong>${escaparHtml(formatearNumeroDashboard(total))}</strong>
+                    </div>
+
+                    <div class="dashboard-state-bar">
+                        <span style="width: ${porcentaje}%"></span>
+                    </div>
+
+                    <small>${porcentaje}% del total</small>
+                </article>
+            `;
+        })
+        .join("");
+}
+
+function crearEventoDashboardHtml(evento) {
+    const tiposBoleto = Array.isArray(evento.tiposBoleto)
+        ? evento.tiposBoleto
+        : [];
+
+    return `
+        <article class="dashboard-event-card">
+            <div class="dashboard-event-header">
+                <div>
+                    <h5>${escaparHtml(evento.nombreEvento)}</h5>
+                    <p>
+                        ${escaparHtml(formatearNumeroDashboard(evento.totalBoletosVendidos))}
+                        boletos vendidos
+                    </p>
+                </div>
+
+                <strong class="dashboard-event-income">
+                    ${escaparHtml(formatearMonedaDashboard(evento.totalIngresos))}
+                </strong>
+            </div>
+
+            <div class="dashboard-event-meta">
+                ${escaparHtml(formatearNumeroDashboard(evento.totalTiposBoleto))}
+                tipos de boleto
+            </div>
+
+            ${
+                tiposBoleto.length > 0
+                    ? `
+                        <ul class="dashboard-ticket-list">
+                            ${tiposBoleto.map(crearTipoBoletoDashboardHtml).join("")}
+                        </ul>
+                    `
+                    : `
+                        <p class="dashboard-empty">
+                            Sin tipos de boleto vendidos.
+                        </p>
+                    `
+            }
+        </article>
+    `;
+}
+
+function crearTipoBoletoDashboardHtml(tipoBoleto) {
+    return `
+        <li>
+            <span>${escaparHtml(tipoBoleto.nombre)}</span>
+            <strong>${escaparHtml(formatearNumeroDashboard(tipoBoleto.cantidadVendida))}</strong>
+        </li>
+    `;
+}
+
+function formatearNumeroDashboard(valor) {
+    const numero = Number(valor);
+
+    if (!Number.isFinite(numero)) {
+        return String(valor ?? "0");
+    }
+
+    return numero.toLocaleString("es-MX");
+}
+
+function formatearMonedaDashboard(valor) {
+    return `$${formatearPrecio(valor)}`;
+}
+
+function mostrarErrorDashboard(error) {
+    if (!dashboardAdminContenido) return;
+
+    const titulo = obtenerTituloError("No fue posible cargar el dashboard.");
+
+    const errores = obtenerListaErrores(error?.data);
+
+    dashboardAdminContenido.innerHTML = `
+        <div class="admin-message admin-message-error">
+            <h4>${escaparHtml(titulo)}</h4>
+            <div id="erroresDashboardAdmin"></div>
+        </div>
+    `;
+
+    agregarDetalleErrores(
+        document.getElementById("erroresDashboardAdmin"),
         errores,
         "admin-error-list"
     );
