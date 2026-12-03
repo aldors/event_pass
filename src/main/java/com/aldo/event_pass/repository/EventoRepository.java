@@ -15,6 +15,7 @@ import com.aldo.event_pass.enums.EstadoEvento;
 @Repository
 public interface EventoRepository extends JpaRepository<Evento, Long> {
     
+    long countByEstado(EstadoEvento estado);
     List<Evento> findByEstadoAndFechaFinAfterOrderByFechaInicioAsc(EstadoEvento estado, LocalDateTime fecha);
     List<Evento> findByEstadoInAndFechaFinAfterOrderByFechaInicioAsc(List<EstadoEvento> estados, LocalDateTime fecha);
     List<Evento> findByEstadoAndFechaFinBefore(EstadoEvento estado, LocalDateTime fecha);

@@ -10,8 +10,11 @@ import org.springframework.data.repository.query.Param;
 
 import com.aldo.event_pass.dto.projection.BoletoDetalleProjection;
 import com.aldo.event_pass.entity.Boleto;
+import com.aldo.event_pass.enums.EstadoBoleto;
 
 public interface BoletoRepository extends JpaRepository<Boleto, Long> {
+    
+    long countByEstado(EstadoBoleto estado);
     
     @Query("""
     SELECT COUNT(b)
