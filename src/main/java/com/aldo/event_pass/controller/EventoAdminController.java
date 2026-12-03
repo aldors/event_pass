@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aldo.event_pass.dto.dashboard.DashboardAdminResponse;
 import com.aldo.event_pass.dto.evento.EventoDetalleResponse;
 import com.aldo.event_pass.dto.evento.EventoListadoResponse;
 import com.aldo.event_pass.dto.evento.EventoRequest;
@@ -166,6 +167,18 @@ public class EventoAdminController {
     public ResponseEntity<EventoDetalleResponse> obtenerEventoPorId(
             @Parameter(description = "ID del evento", example = "1") @PathVariable Long eventoId) {
         return ResponseEntity.ok(eventoAdminService.obtenerEventoPorId(eventoId));
+    }
+
+    @Operation(summary = "Dashboard administrador", description = "Devuelve los totales generales del sistema y el desglose de boletos vendidos por evento y por tipo de boleto. Requiere rol ADMIN.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Dashboard obtenido",
+            content = @Content(schema = @Schema(implementation = DashboardAdminResponse.class))),
+        @ApiResponse(responseCode = "401", description = "No autenticado"),
+        @ApiResponse(responseCode = "403", description = "Se requiere rol ADMIN")
+    })
+    @GetMapping("/dashboard")
+    public ResponseEntity<DashboardAdminResponse> obtenerDashboardAdmin() {
+        return ResponseEntity.ok(eventoAdminService.obtenerDashboardAdmin());
     }
     
 }
